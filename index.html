@@ -29,18 +29,38 @@ const products = [
 }));
 const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents / 100);
 const cart = [];
+const cartKey = 'tienda-online-cart-v1';
+try {
+  const savedCart = JSON.parse(localStorage.getItem(cartKey) || '[]');
+  if (Array.isArray(savedCart)) {
+    for (const saved of savedCart) {
+      const product = products.find(item => item.sku === saved?.sku);
+      if (product && sizes.includes(Number(saved.size))) {
+        cart.push({product, size: String(saved.size)});
+      }
+    }
+  }
+} catch {
+  // The cart remains usable when browser storage is unavailable.
+}
 const gallery = document.querySelector('#products');
 for (const product of products) {
   const card = document.createElement('article');
   card.className = 'card';
-  card.innerHTML = '<div class="picture"><img loading="lazy" alt=""></div><div class="info"><span class="muted">Salomon · Hombre</span><h3></h3><p class="details muted"></p><p class="price"></p><form><label>Talla US <select required><option value="">Selecciona</option></select></label><div class="actions"><button>Agregar al pedido</button><a target="_blank" rel="noopener">Ver en Salomon USA</a></div></form></div>';
+  card.innerHTML = '<div class="picture"><img loading="lazy" alt=""><a class="foto-alterna" target="_blank" rel="noopener" hidden>Ver foto en Salomon USA</a></div><div class="info"><span class="muted">Salomon · Hombre</span><h3></h3><p class="details muted"></p><p class="price"></p><form><label>Talla US <select required><option value="">Selecciona</option></select></label><div class="actions"><button>Agregar al pedido</button><a target="_blank" rel="noopener">Ver en Salomon USA</a></div></form></div>';
   const photo = card.querySelector('img');
   photo.alt = product.name + ', ' + product.color;
+  const alternative = card.querySelector('.foto-alterna');
+  alternative.href = product.url;
+  photo.addEventListener('error', () => {
+    photo.hidden = true;
+    alternative.hidden = false;
+  });
   photo.src = product.photo;
   card.querySelector('h3').textContent = product.name;
   card.querySelector('.details').textContent = product.color + ' · ' + product.sku;
   card.querySelector('.price').textContent = 'USD ' + money(product.price);
-  card.querySelector('a').href = product.url;
+  card.querySelector('.actions a').href = product.url;
   const select = card.querySelector('select');
   for (const size of sizes) select.add(new Option(size,size));
   card.querySelector('form').addEventListener('submit', event => {
@@ -55,6 +75,11 @@ for (const product of products) {
 const download = document.querySelector('#download');
 const sum = () => cart.reduce((total,line) => total + line.product.price,0);
 function render() {
+  try {
+    localStorage.setItem(cartKey, JSON.stringify(cart.map(({product,size}) => ({sku:product.sku,size}))));
+  } catch {
+    // Keep the current cart in memory when browser storage is unavailable.
+  }
   document.querySelector('#count').textContent = '(' + cart.length + ')';
   document.querySelector('#empty').hidden = cart.length > 0;
   download.hidden = cart.length === 0;
@@ -83,6 +108,7 @@ function render() {
     return row;
   }));
 }
+render();
 download.addEventListener('click', () => {
   const draft = {estado:'borrador', moneda:'USD', subtotalCentavos:sum(), articulos:cart.map(({product,size}) => ({
     modelo:product.name, referencia:product.sku, tallaUS:size, precioCentavos:product.price, enlaceProveedor:product.url
