@@ -12,22 +12,24 @@
 <header><nav class="wrap" aria-label="Navegación principal"><a class="brand" href="#">TIENDA ONLINE</a><a href="#pedido">Pedido <span id="count">(0)</span></a></nav></header>
 <main>
 <section class="hero"><div class="wrap"><span class="eyebrow">SALOMON · TRAIL RUNNING</span><h1>Corre por<br>senderos.</h1><p>Explora los modelos Speedcross y arma un pedido con tu talla US.</p><a class="cta" href="#catalogo">Ver calzado</a></div></section>
-<section class="section wrap" id="catalogo"><h2>Calzado de trail</h2><p class="muted">Precios estimados en USD antes de impuestos y envío. Disponibilidad por confirmar.</p><div class="grid" id="products"></div></section>
-<section class="section wrap" id="pedido"><div class="order"><h2>Tu pedido</h2><p id="empty">Todavía no agregas productos.</p><ul id="items"></ul><p><strong id="total"></strong></p><button id="download" hidden>Descargar borrador</button><p class="muted">El borrador incluye las referencias y enlaces de origen. Esta versión no procesa pagos ni envía pedidos.</p><p id="status" role="status"></p></div></section>
+<section class="section wrap" id="catalogo"><h2>Calzado de trail</h2><p class="muted">Precios estimados en pesos colombianos. Confirma disponibilidad, precio final y envío por WhatsApp.</p><div class="grid" id="products"></div></section>
+<section class="section wrap" id="pedido"><div class="order"><h2>Tu pedido</h2><p id="empty">Todavía no agregas productos.</p><ul id="items"></ul><p><strong id="total"></strong></p><button id="whatsapp" hidden>Enviar pedido por WhatsApp</button><button id="download" hidden>Descargar borrador</button><p class="muted">Coordina el pago y la entrega por WhatsApp después de confirmar la disponibilidad.</p><p id="status" role="status"></p></div></section>
 </main>
 <footer><div class="wrap">Tienda Online · Catálogo independiente de calzado de trail</div></footer>
 <script>
+const whatsappNumber = '573013079571';
+const pesosPerDollar = 3630.89;
 const sizes = [7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,14];
 const products = [
   {sku:'L49225100', name:'Speedcross 6', color:'Negro y rojo', cost:15000, slug:'speedcross-6-lg9212', asset:'2405f17a-751c-47e1-a290-b31b00b78617'},
   {sku:'L41738600', name:'Speedcross 6 GORE-TEX', color:'Negro', cost:17000, slug:'speedcross-6-gore-tex-lg9214', asset:'0abef87e-baa7-4854-9c26-b31b00b91c84'}
 ].map(product => ({
   ...product,
-  price: Math.round(product.cost * 130 / 100),
+  price: Math.round(product.cost / 100 * 1.30 * pesosPerDollar),
   url: 'https://www.salomon.com/en-us/product/' + product.slug + '/' + product.sku,
   photo: 'https://cdn.dam.salomon.com/' + product.asset + '/' + product.sku + '/PNG-2000px-max-72dpi.png?format=pjpg&width=720'
 }));
-const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents / 100);
+const money = pesos => new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(pesos);
 const cart = [];
 const cartKey = 'tienda-online-cart-v1';
 try {
@@ -59,7 +61,7 @@ for (const product of products) {
   photo.src = product.photo;
   card.querySelector('h3').textContent = product.name;
   card.querySelector('.details').textContent = product.color + ' · ' + product.sku;
-  card.querySelector('.price').textContent = 'USD ' + money(product.price);
+  card.querySelector('.price').textContent = money(product.price);
   card.querySelector('.actions a').href = product.url;
   const select = card.querySelector('select');
   for (const size of sizes) select.add(new Option(size,size));
@@ -73,6 +75,7 @@ for (const product of products) {
 }
 
 const download = document.querySelector('#download');
+const whatsapp = document.querySelector('#whatsapp');
 const sum = () => cart.reduce((total,line) => total + line.product.price,0);
 function render() {
   try {
@@ -83,12 +86,13 @@ function render() {
   document.querySelector('#count').textContent = '(' + cart.length + ')';
   document.querySelector('#empty').hidden = cart.length > 0;
   download.hidden = cart.length === 0;
-  document.querySelector('#total').textContent = cart.length ? 'Subtotal estimado: USD ' + money(sum()) : '';
+  whatsapp.hidden = cart.length === 0 || !whatsappNumber;
+  document.querySelector('#total').textContent = cart.length ? 'Subtotal estimado: ' + money(sum()) : '';
   document.querySelector('#items').replaceChildren(...cart.map(({product,size}, index) => {
     const row = document.createElement('li');
     row.className = 'row';
     const description = document.createElement('div');
-    description.textContent = product.name + ' · US ' + size + ' · USD ' + money(product.price);
+    description.textContent = product.name + ' · US ' + size + ' · ' + money(product.price);
     const link = document.createElement('a');
     link.href = product.url;
     link.target = '_blank';
@@ -109,9 +113,19 @@ function render() {
   }));
 }
 render();
+whatsapp.addEventListener('click', () => {
+  const lines = cart.map(({product,size}) =>
+    product.name + ' | Ref. ' + product.sku + ' | Talla US ' + size + ' | ' + money(product.price)
+  );
+  const message = ['Hola, quiero consultar este pedido:', ...lines,
+    'Subtotal estimado: ' + money(sum()),
+    '¿Pueden confirmarme disponibilidad, envío y forma de pago?'
+  ].join('\n');
+  window.open('https://wa.me/' + whatsappNumber + '?text=' + encodeURIComponent(message), '_blank', 'noopener');
+});
 download.addEventListener('click', () => {
-  const draft = {estado:'borrador', moneda:'USD', subtotalCentavos:sum(), articulos:cart.map(({product,size}) => ({
-    modelo:product.name, referencia:product.sku, tallaUS:size, precioCentavos:product.price, enlaceProveedor:product.url
+  const draft = {estado:'borrador', moneda:'COP', subtotalPesos:sum(), articulos:cart.map(({product,size}) => ({
+    modelo:product.name, referencia:product.sku, tallaUS:size, precioPesos:product.price, enlaceProveedor:product.url
   }))};
   const url = URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));
   const link = document.createElement('a');
