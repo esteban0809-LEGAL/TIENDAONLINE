@@ -11,7 +11,7 @@
 <body>
 <header><nav class="wrap" aria-label="Navegación principal"><a class="brand" href="#">TIENDA ONLINE</a><a href="#pedido">Pedido <span id="count">(0)</span></a></nav></header>
 <main>
-<section class="hero"><div class="wrap"><span class="eyebrow">SALOMON · TRAIL RUNNING</span><h1>Corre por<br>senderos.</h1><p>Explora los modelos Speedcross y arma un pedido con tu talla US.</p><a class="cta" href="#catalogo">Ver calzado</a></div></section>
+<section class="hero"><div class="wrap"><span class="eyebrow">SALOMON · TRAIL RUNNING</span><h1>Corre por<br>senderos.</h1><p>Explora el calzado de trail de Salomon y arma un pedido con tu talla US.</p><a class="cta" href="#catalogo">Ver calzado</a></div></section>
 <section class="section wrap" id="catalogo"><h2>Calzado de trail</h2><p class="muted">Precios estimados en pesos colombianos. Confirma disponibilidad, precio final y envío por WhatsApp.</p><div class="grid" id="products"></div></section>
 <section class="section wrap" id="pedido"><div class="order"><h2>Tu pedido</h2><p id="empty">Todavía no agregas productos.</p><ul id="items"></ul><p><strong id="total"></strong></p><button id="whatsapp" hidden>Enviar pedido por WhatsApp</button><button id="download" hidden>Descargar borrador</button><p class="muted">Coordina el pago y la entrega por WhatsApp después de confirmar la disponibilidad.</p><p id="status" role="status"></p></div></section>
 </main>
@@ -19,12 +19,25 @@
 <script>
 const whatsappNumber = '573013079571';
 const pesosPerDollar = 3630.89;
-const sizes = [7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,14];
+const mensSizes = [7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,14];
+const womensSizes = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.5,11];
+const unisexSizes = [4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,14]
+  .map(size => 'M' + size + '/W' + (size + 1));
+const sizesByAudience = {Hombre: mensSizes, Mujer: womensSizes, Unisex: unisexSizes};
 const products = [
   {sku:'L49225100', name:'Speedcross 6', color:'Negro y rojo', cost:15000, slug:'speedcross-6-lg9212', asset:'2405f17a-751c-47e1-a290-b31b00b78617'},
-  {sku:'L41738600', name:'Speedcross 6 GORE-TEX', color:'Negro', cost:17000, slug:'speedcross-6-gore-tex-lg9214', asset:'0abef87e-baa7-4854-9c26-b31b00b91c84'}
+  {sku:'L41738600', name:'Speedcross 6 GORE-TEX', color:'Negro', cost:17000, slug:'speedcross-6-gore-tex-lg9214', asset:'0abef87e-baa7-4854-9c26-b31b00b91c84'},
+  {"sku":"L47271800","name":"XA Pro 3D V9","color":"Negro","cost":15000,"slug":"xa-pro-3d-v9-li3125","asset":"59b553fe-fa9c-4238-bd45-b2f4014d2491","audience":"Hombre"},
+  {"sku":"L47987300","name":"XA Pro 3D V9 GORE-TEX","color":"Negro y gris","cost":17000,"slug":"xa-pro-3d-v9-gore-tex-li3151","asset":"1fab98c7-9672-4cb9-9d45-b31b00b9fb01","audience":"Hombre"},
+  {"sku":"L49299800","name":"Genesis 2","color":"Negro y gris","cost":15000,"slug":"genesis-2-li9180","asset":"720709ce-2571-46d8-954b-b37800d160e5","audience":"Hombre"},
+  {"sku":"L49141200","name":"Ultra Glide 4","color":"Negro","cost":16000,"slug":"ultra-glide-4-li8842","asset":"bb2264ff-b93b-43ca-abd1-b31b00b93bbf","audience":"Hombre"},
+  {"sku":"L49149000","name":"Ultra Glide 4","color":"Negro","cost":16000,"slug":"ultra-glide-4-li8843","asset":"b6b61cb4-0943-46c2-b103-b31b00bb0dd0","audience":"Mujer"},
+  {"sku":"L47582000","name":"Speedcross 6","color":"Gris y verde","cost":15000,"slug":"speedcross-6-lg9213","asset":"0f4dd42b-6b8c-4742-a196-b2f40091d984","audience":"Mujer"},
+  {"sku":"L47770300","name":"S/LAB Pulsar 4","color":"Rojo","cost":22000,"slug":"s-lab-pulsar-4-li8091","asset":"5b2fb6aa-3d10-4ab5-9896-b39a008a71dc","audience":"Unisex"}
 ].map(product => ({
+  audience: 'Hombre',
   ...product,
+  sizes: (sizesByAudience[product.audience || 'Hombre']).map(String),
   price: Math.round(product.cost / 100 * 1.30 * pesosPerDollar),
   url: 'https://www.salomon.com/en-us/product/' + product.slug + '/' + product.sku,
   photo: 'https://cdn.dam.salomon.com/' + product.asset + '/' + product.sku + '/PNG-2000px-max-72dpi.png?format=pjpg&width=720'
@@ -37,7 +50,7 @@ try {
   if (Array.isArray(savedCart)) {
     for (const saved of savedCart) {
       const product = products.find(item => item.sku === saved?.sku);
-      if (product && sizes.includes(Number(saved.size))) {
+      if (product && product.sizes.includes(String(saved.size))) {
         cart.push({product, size: String(saved.size)});
       }
     }
@@ -49,7 +62,7 @@ const gallery = document.querySelector('#products');
 for (const product of products) {
   const card = document.createElement('article');
   card.className = 'card';
-  card.innerHTML = '<div class="picture"><img loading="lazy" alt=""><a class="foto-alterna" target="_blank" rel="noopener" hidden>Ver foto en Salomon USA</a></div><div class="info"><span class="muted">Salomon · Hombre</span><h3></h3><p class="details muted"></p><p class="price"></p><form><label>Talla US <select required><option value="">Selecciona</option></select></label><div class="actions"><button>Agregar al pedido</button><a target="_blank" rel="noopener">Ver en Salomon USA</a></div></form></div>';
+  card.innerHTML = '<div class="picture"><img loading="lazy" alt=""><a class="foto-alterna" target="_blank" rel="noopener" hidden>Ver foto en Salomon USA</a></div><div class="info"><span class="muted product-audience"></span><h3></h3><p class="details muted"></p><p class="price"></p><form><label>Talla US <select required><option value="">Selecciona</option></select></label><div class="actions"><button>Agregar al pedido</button><a target="_blank" rel="noopener">Ver en Salomon USA</a></div></form></div>';
   const photo = card.querySelector('img');
   photo.alt = product.name + ', ' + product.color;
   const alternative = card.querySelector('.foto-alterna');
@@ -59,12 +72,13 @@ for (const product of products) {
     alternative.hidden = false;
   });
   photo.src = product.photo;
+  card.querySelector('.product-audience').textContent = 'Salomon · ' + product.audience;
   card.querySelector('h3').textContent = product.name;
   card.querySelector('.details').textContent = product.color + ' · ' + product.sku;
   card.querySelector('.price').textContent = money(product.price);
   card.querySelector('.actions a').href = product.url;
   const select = card.querySelector('select');
-  for (const size of sizes) select.add(new Option(size,size));
+  for (const size of product.sizes) select.add(new Option(size,size));
   card.querySelector('form').addEventListener('submit', event => {
     event.preventDefault();
     cart.push({product,size:select.value});
@@ -115,7 +129,7 @@ function render() {
 render();
 whatsapp.addEventListener('click', () => {
   const lines = cart.map(({product,size}) =>
-    product.name + ' | Ref. ' + product.sku + ' | Talla US ' + size + ' | ' + money(product.price)
+    product.name + ' (' + product.audience + ') | Ref. ' + product.sku + ' | Talla US ' + size + ' | ' + money(product.price)
   );
   const message = ['Hola, quiero consultar este pedido:', ...lines,
     'Subtotal estimado: ' + money(sum()),
