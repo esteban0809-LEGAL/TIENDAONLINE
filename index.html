@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda Online | Calzado de trail</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f1f0eb;color:#20231d;font:16px/1.55 system-ui,sans-serif}a{color:inherit}header,footer{background:#1e241c;color:#fff}header{position:sticky;top:0;z-index:1}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}nav{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px}nav a{text-decoration:none}.brand{font-weight:900;letter-spacing:.13em}.hero{background:#283323;color:#fff;padding:clamp(45px,8vw,94px) 0}.eyebrow{color:#d6e89a;letter-spacing:.12em;font-weight:750}.hero h1{font-size:clamp(3rem,9vw,7rem);line-height:.92;letter-spacing:-.075em;margin:.2em 0}.hero p{max-width:480px}.cta,button{display:inline-block;background:#d6e89a;color:#1e241c;padding:.75rem 1rem;border:0;border-radius:4px;font:inherit;font-weight:750;cursor:pointer;text-decoration:none}.section{padding:45px 0;scroll-margin-top:70px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:22px}.card{background:#fff;border-radius:10px;overflow:hidden}.picture{background:#e4e4db;aspect-ratio:1.8;display:grid;place-items:center}.picture img{width:100%;height:100%;object-fit:contain;max-height:290px}.info{padding:24px}.info h3{font-size:1.55rem;margin:.25rem 0}.price{font-size:1.25rem;font-weight:800}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:.8rem 0}select{font:inherit;padding:.65rem;background:white;border:1px solid #777;border-radius:4px}.muted{color:#53594c}.order{background:white;padding:24px;border-radius:10px}.row{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:10px 0}.remove{background:#edece6}.row a{display:block}footer{padding:25px 0}#items{padding:0;list-style:none}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Navegación principal"><a class="brand" href="#">TIENDA ONLINE</a><a href="#pedido">Pedido <span id="count">(0)</span></a></nav></header>
+<main>
+<section class="hero"><div class="wrap"><span class="eyebrow">SALOMON · TRAIL RUNNING</span><h1>Corre por<br>senderos.</h1><p>Explora los modelos Speedcross y arma un pedido con tu talla US.</p><a class="cta" href="#catalogo">Ver calzado</a></div></section>
+<section class="section wrap" id="catalogo"><h2>Calzado de trail</h2><p class="muted">Precios estimados en USD antes de impuestos y envío. Disponibilidad por confirmar.</p><div class="grid" id="products"></div></section>
+<section class="section wrap" id="pedido"><div class="order"><h2>Tu pedido</h2><p id="empty">Todavía no agregas productos.</p><ul id="items"></ul><p><strong id="total"></strong></p><button id="download" hidden>Descargar borrador</button><p class="muted">El borrador incluye las referencias y enlaces de origen. Esta versión no procesa pagos ni envía pedidos.</p><p id="status" role="status"></p></div></section>
+</main>
+<footer><div class="wrap">Tienda Online · Catálogo independiente de calzado de trail</div></footer>
+<script>
+const sizes = [7,7.5,8,8.5,9,9.5,10,10.5,11,11.5,12,12.5,13,14];
+const products = [
+  {sku:'L49225100', name:'Speedcross 6', color:'Negro y rojo', cost:15000, slug:'speedcross-6-lg9212', asset:'2405f17a-751c-47e1-a290-b31b00b78617'},
+  {sku:'L41738600', name:'Speedcross 6 GORE-TEX', color:'Negro', cost:17000, slug:'speedcross-6-gore-tex-lg9214', asset:'0abef87e-baa7-4854-9c26-b31b00b91c84'}
+].map(product => ({
+  ...product,
+  price: Math.round(product.cost * 130 / 100),
+  url: 'https://www.salomon.com/en-us/product/' + product.slug + '/' + product.sku,
+  photo: 'https://cdn.dam.salomon.com/' + product.asset + '/' + product.sku + '/PNG-2000px-max-72dpi.png?format=pjpg&width=720'
+}));
+const money = cents => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents / 100);
+const cart = [];
+const gallery = document.querySelector('#products');
+for (const product of products) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.innerHTML = '<div class="picture"><img loading="lazy" alt=""></div><div class="info"><span class="muted">Salomon · Hombre</span><h3></h3><p class="details muted"></p><p class="price"></p><form><label>Talla US <select required><option value="">Selecciona</option></select></label><div class="actions"><button>Agregar al pedido</button><a target="_blank" rel="noopener">Ver en Salomon USA</a></div></form></div>';
+  const photo = card.querySelector('img');
+  photo.alt = product.name + ', ' + product.color;
+  photo.src = product.photo;
+  card.querySelector('h3').textContent = product.name;
+  card.querySelector('.details').textContent = product.color + ' · ' + product.sku;
+  card.querySelector('.price').textContent = 'USD ' + money(product.price);
+  card.querySelector('a').href = product.url;
+  const select = card.querySelector('select');
+  for (const size of sizes) select.add(new Option(size,size));
+  card.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    cart.push({product,size:select.value});
+    render();
+    document.querySelector('#status').textContent = product.name + ' agregado al pedido.';
+  });
+  gallery.append(card);
+}
+
+const download = document.querySelector('#download');
+const sum = () => cart.reduce((total,line) => total + line.product.price,0);
+function render() {
+  document.querySelector('#count').textContent = '(' + cart.length + ')';
+  document.querySelector('#empty').hidden = cart.length > 0;
+  download.hidden = cart.length === 0;
+  document.querySelector('#total').textContent = cart.length ? 'Subtotal estimado: USD ' + money(sum()) : '';
+  document.querySelector('#items').replaceChildren(...cart.map(({product,size}, index) => {
+    const row = document.createElement('li');
+    row.className = 'row';
+    const description = document.createElement('div');
+    description.textContent = product.name + ' · US ' + size + ' · USD ' + money(product.price);
+    const link = document.createElement('a');
+    link.href = product.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Ficha del proveedor';
+    description.append(link);
+    const remove = document.createElement('button');
+    remove.className = 'remove';
+    remove.textContent = 'Quitar';
+    remove.setAttribute('aria-label','Quitar ' + product.name + ', talla US ' + size);
+    remove.addEventListener('click', () => {
+      cart.splice(index,1);
+      render();
+      document.querySelector('#status').textContent = product.name + ' retirado del pedido.';
+    });
+    row.append(description,remove);
+    return row;
+  }));
+}
+download.addEventListener('click', () => {
+  const draft = {estado:'borrador', moneda:'USD', subtotalCentavos:sum(), articulos:cart.map(({product,size}) => ({
+    modelo:product.name, referencia:product.sku, tallaUS:size, precioCentavos:product.price, enlaceProveedor:product.url
+  }))};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'borrador-pedido.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
